@@ -25,6 +25,7 @@ import java.io.IOException
 
 class ApiException(val status: Int, message: String) : IOException(message)
 
+const val VOICE_TYPE = "ボイス・ASMR"
 const val DEFAULT_SERVER = ""
 
 class Api(context: Context) {
@@ -48,6 +49,16 @@ class Api(context: Context) {
         if (prefs.getBoolean("hide_r15", false)) 2 else if (prefs.getBoolean("hide_r18", false)) 1 else 0,
     )
         private set
+
+    /** ボイス・ASMR以外の作品形式を除く。形式が未取得の作品は残す */
+    var voiceOnly by mutableStateOf(prefs.getBoolean("voice_only", true))
+        private set
+
+    fun changeVoiceOnly(v: Boolean) {
+        voiceOnly = v
+        prefs.edit().putBoolean("voice_only", v).apply()
+        revision++
+    }
 
     var muteSpeaker by mutableStateOf(prefs.getBoolean("mute_speaker", false))
         private set
@@ -85,10 +96,11 @@ class Api(context: Context) {
         revision++
     }
 
-    private val hidingAny get() = hideR18 || hideR15
+    private val hidingAny get() = hideR18 || hideR15 || voiceOnly
 
-    fun isHidden(age: String?): Boolean {
-        val a = age?.uppercase() ?: return false
+    fun isHidden(w: Work): Boolean {
+        if (voiceOnly && w.workType != null && w.workType != VOICE_TYPE) return true
+        val a = w.age?.uppercase() ?: return false
         return (hideR18 && "18" in a) || (hideR15 && "15" in a)
     }
 
@@ -195,7 +207,7 @@ class Api(context: Context) {
         val out = mutableListOf<Work>()
         while (true) {
             val p = fetchWorks(q, sort, filter, collection, limit, off)
-            out += p.works.filterNot { isHidden(it.age) }
+            out += p.works.filterNot { isHidden(it) }
             off = p.next
             if (out.isNotEmpty() || p.works.isEmpty() || off >= p.total) return WorksPage(out, p.total, off)
         }
@@ -213,7 +225,7 @@ class Api(context: Context) {
 
     suspend fun facets(): Facets {
         if (!hidingAny) return get("/api/facets")
-        val all = fetchWorks("", "added", emptyMap(), null, null, 0).works.filterNot { isHidden(it.age) }
+        val all = fetchWorks("", "added", emptyMap(), null, null, 0).works.filterNot { isHidden(it) }
         fun count(names: List<String>) = names.groupingBy { it }.eachCount()
             .map { Facet(it.key, it.value) }.sortedByDescending { it.count }
         return Facets(
@@ -239,7 +251,7 @@ class Api(context: Context) {
     suspend fun collections(): List<Collection> = get("/api/collections")
     suspend fun collection(id: Int): Collection {
         val c = get<Collection>("/api/collections/$id")
-        return c.copy(works = c.works?.filterNot { isHidden(it.age) })
+        return c.copy(works = c.works?.filterNot { isHidden(it) })
     }
     suspend fun createCollection(name: String) = send("POST", "/api/collections", buildJsonObject { put("name", name) })
     suspend fun renameCollection(id: Int, name: String) =

@@ -31,6 +31,7 @@ fun SettingsScreen(modifier: Modifier, onLogout: () -> Unit) {
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text("コンテンツ", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 4.dp))
+        SwitchRow("ボイス・ASMRのみ表示", "作品形式がボイス・ASMR以外の作品を一覧から除外します", api.voiceOnly) { api.changeVoiceOnly(it) }
         Text("非表示にする作品", fontSize = 16.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
         listOf("非表示にしない", "R-18のみ", "R-18とR-15").forEachIndexed { level, label ->
             RadioRow(label, api.hideLevel == level) { api.changeHideLevel(level) }
