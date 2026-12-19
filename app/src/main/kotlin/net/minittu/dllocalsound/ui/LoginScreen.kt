@@ -60,7 +60,7 @@ fun LoginScreen(onDone: () -> Unit) {
         Column(Modifier.widthIn(max = 360.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("DLlocal Sound", style = MaterialTheme.typography.headlineSmall)
             OutlinedTextField(
-                server, { server = it }, label = { Text("サーバーURL") }, singleLine = true,
+                server, { server = it }, label = { Text("サーバーURL") }, placeholder = { Text("https://example.com") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -71,7 +71,7 @@ fun LoginScreen(onDone: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = ::submit, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("ログイン") }
+            Button(onClick = ::submit, enabled = !busy && server.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("ログイン") }
         }
     }
 }
