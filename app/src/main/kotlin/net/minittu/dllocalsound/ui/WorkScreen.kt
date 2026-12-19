@@ -70,6 +70,7 @@ import net.minittu.dllocalsound.data.Track
 import net.minittu.dllocalsound.data.Work
 import net.minittu.dllocalsound.data.roleLabels
 import net.minittu.dllocalsound.data.statusLabels
+import net.minittu.dllocalsound.data.workTypeLabels
 import net.minittu.dllocalsound.player
 
 
@@ -208,7 +209,7 @@ fun WorkScreen(id: Int, modifier: Modifier, onBack: () -> Unit) {
                 }
 
                 val meta = listOfNotNull(
-                    w.releaseDate?.let { "発売日" to it }, w.workType?.let { "作品形式" to it }, w.age?.let { "年齢指定" to it },
+                    w.releaseDate?.let { "発売日" to it }, w.workType?.let { "作品タイプ" to (workTypeLabels[it] ?: it) }, w.age?.let { "年齢指定" to it },
                 ) + w.creators.map { (role, names) -> (roleLabels[role] ?: role) to names.joinToString(", ") }
                 if (meta.isNotEmpty()) {
                     InfoSection("作品情報") {

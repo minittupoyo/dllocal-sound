@@ -79,6 +79,7 @@ import net.minittu.dllocalsound.data.Facet
 import net.minittu.dllocalsound.data.Facets
 import net.minittu.dllocalsound.data.Work
 import net.minittu.dllocalsound.data.statusLabels
+import net.minittu.dllocalsound.data.workTypeLabels
 
 val sortLabels = linkedMapOf(
     "added" to "追加順", "title" to "タイトル", "maker" to "サークル",
@@ -335,7 +336,7 @@ private fun FilterSheet(facets: Facets?, initial: Map<String, String>, onApply: 
             group("状態", "status", statusLabels.map { it.key to it.value })
             if (facets != null) {
                 group("年齢区分", "age", facets.ages.o())
-                group("形式", "work_type", facets.workTypes.o())
+                group("タイプ", "work_type", facets.workTypes.take(60).map { it.name to "${workTypeLabels[it.name] ?: it.name} (${it.count})" })
                 group("声優", "creator", facets.creators["voice_by"].orEmpty().o())
                 group("サークル", "maker", facets.makers.o())
                 group("ジャンル", "genre", facets.genres.o(80))

@@ -71,6 +71,11 @@ data class Facets(
 
 data class WorksPage(val works: List<Work>, val total: Int, val next: Int)
 
+val workTypeLabels = mapOf(
+    "game" to "ゲーム", "comic" to "マンガ", "illust" to "CG・イラスト", "novel" to "ノベル", "movie" to "動画",
+    "voice" to "ボイス・ASMR", "music" to "音楽", "tool" to "ツール・アクセサリ", "other" to "その他",
+)
+
 val statusLabels = linkedMapOf("listening" to "聴取中", "finished" to "聴了", "on_hold" to "保留")
 val roleLabels = mapOf(
     "voice_by" to "声優", "scenario_by" to "シナリオ", "illust_by" to "イラスト",

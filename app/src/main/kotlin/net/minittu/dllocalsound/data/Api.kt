@@ -25,7 +25,7 @@ import java.io.IOException
 
 class ApiException(val status: Int, message: String) : IOException(message)
 
-const val VOICE_TYPE = "ボイス・ASMR"
+const val VOICE_TYPE = "voice"
 const val DEFAULT_SERVER = ""
 
 class Api(context: Context) {
