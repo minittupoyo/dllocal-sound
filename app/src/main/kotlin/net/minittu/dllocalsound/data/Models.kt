@@ -64,7 +64,6 @@ data class Facet(val name: String, val count: Int)
 data class Facets(
     val makers: List<Facet> = emptyList(),
     val genres: List<Facet> = emptyList(),
-    @SerialName("work_types") val workTypes: List<Facet> = emptyList(),
     val ages: List<Facet> = emptyList(),
     val creators: Map<String, List<Facet>> = emptyMap(),
 )

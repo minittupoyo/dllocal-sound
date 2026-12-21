@@ -50,16 +50,6 @@ class Api(context: Context) {
     )
         private set
 
-    /** ボイス・ASMR以外の作品形式を除く。形式が未取得の作品は残す */
-    var voiceOnly by mutableStateOf(prefs.getBoolean("voice_only", true))
-        private set
-
-    fun changeVoiceOnly(v: Boolean) {
-        voiceOnly = v
-        prefs.edit().putBoolean("voice_only", v).apply()
-        revision++
-    }
-
     var muteSpeaker by mutableStateOf(prefs.getBoolean("mute_speaker", false))
         private set
     var dummyArt by mutableStateOf(prefs.getBoolean("dummy_art", false))
@@ -96,10 +86,8 @@ class Api(context: Context) {
         revision++
     }
 
-    private val hidingAny get() = hideR18 || hideR15 || voiceOnly
-
     fun isHidden(w: Work): Boolean {
-        if (voiceOnly && w.workType != null && w.workType != VOICE_TYPE) return true
+        if (w.workType != VOICE_TYPE) return true
         val a = w.age?.uppercase() ?: return false
         return (hideR18 && "18" in a) || (hideR15 && "15" in a)
     }
@@ -183,6 +171,7 @@ class Api(context: Context) {
             if (q.isNotEmpty()) put("q", q)
             put("sort", sort)
             putAll(filter)
+            put("work_type", VOICE_TYPE)
             collection?.let { put("collection", "$it") }
             put("brief", "1")
             limit?.let { put("limit", "$it") }
@@ -224,14 +213,12 @@ class Api(context: Context) {
         }
 
     suspend fun facets(): Facets {
-        if (!hidingAny) return get("/api/facets")
         val all = fetchWorks("", "added", emptyMap(), null, null, 0).works.filterNot { isHidden(it) }
         fun count(names: List<String>) = names.groupingBy { it }.eachCount()
             .map { Facet(it.key, it.value) }.sortedByDescending { it.count }
         return Facets(
             makers = count(all.mapNotNull { it.maker }),
             genres = count(all.flatMap { it.genres }),
-            workTypes = count(all.mapNotNull { it.workType }),
             ages = count(all.mapNotNull { it.age }),
             creators = mapOf("voice_by" to count(all.flatMap { it.creators["voice_by"].orEmpty() })),
         )
