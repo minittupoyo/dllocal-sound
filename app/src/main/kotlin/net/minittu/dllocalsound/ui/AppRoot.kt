@@ -94,7 +94,7 @@ private fun Main(onLogout: () -> Unit) {
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             Column {
-                MiniPlayer(onOpen = { showPlayer = true })
+                MiniPlayer(showVideo = !showPlayer, onOpen = { showPlayer = true })
                 NavigationBar {
                     tabs.forEachIndexed { i, (icon, label) ->
                         NavigationBarItem(

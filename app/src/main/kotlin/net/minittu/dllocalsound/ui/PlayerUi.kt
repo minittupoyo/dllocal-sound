@@ -81,6 +81,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.media3.ui.compose.ContentFrame
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -96,12 +98,13 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import net.minittu.dllocalsound.api
 import net.minittu.dllocalsound.data.Cue
+import net.minittu.dllocalsound.data.isVideo
 import net.minittu.dllocalsound.data.parseSubtitle
 import net.minittu.dllocalsound.data.title
 import net.minittu.dllocalsound.player
 
 @Composable
-private fun rememberPosition(): Pair<Long, Long> {
+fun rememberPosition(): Pair<Long, Long> {
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
@@ -115,7 +118,7 @@ private fun rememberPosition(): Pair<Long, Long> {
 }
 
 @Composable
-fun MiniPlayer(onOpen: () -> Unit) {
+fun MiniPlayer(showVideo: Boolean, onOpen: () -> Unit) {
     val w = player.work
     val t = player.track
     if (w == null || t == null) return
@@ -124,7 +127,11 @@ fun MiniPlayer(onOpen: () -> Unit) {
         Column {
             ThinProgress(if (dur > 0) pos.toFloat() / dur else 0f)
             Row(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(w, Modifier.size(44.dp), w = 160, radius = 6.dp)
+                if (t.isVideo && showVideo) {
+                    Video(Modifier.size(78.dp, 44.dp).clip(RoundedCornerShape(6.dp)))
+                } else {
+                    Cover(w, Modifier.size(44.dp), w = 160, radius = 6.dp)
+                }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(t.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(w.title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,7 +144,14 @@ fun MiniPlayer(onOpen: () -> Unit) {
     }
 }
 
-private data class Flash(val forward: Boolean, val n: Int)
+@Composable
+fun Video(modifier: Modifier) {
+    Box(modifier.background(Color.Black)) {
+        ContentFrame(player.controller, Modifier.fillMaxSize(), surfaceType = SURFACE_TYPE_TEXTURE_VIEW)
+    }
+}
+
+data class Flash(val forward: Boolean, val n: Int)
 
 private val Ink @Composable get() = MaterialTheme.colorScheme.onSurface
 private val InkDim @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
@@ -145,7 +159,7 @@ private val ButtonBg @Composable get() = MaterialTheme.colorScheme.primaryContai
 private val ChipBg @Composable get() = MaterialTheme.colorScheme.secondaryContainer
 
 @Composable
-private fun SeekBar(value: Float, max: Float, onChange: (Float) -> Unit, onDone: () -> Unit) {
+fun SeekBar(value: Float, max: Float, onChange: (Float) -> Unit, onDone: () -> Unit) {
     var width by remember { mutableFloatStateOf(1f) }
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val active = MaterialTheme.colorScheme.primary
@@ -187,6 +201,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onOpenWork: (Int) -> Unit) {
     val w = player.work
     val t = player.track
     if (w == null || t == null) { onClose(); return }
+    if (t.isVideo) { VideoScreen(onClose, onOpenWork); return }
     val (pos, dur) = rememberPosition()
     var drag by remember { mutableStateOf<Float?>(null) }
     var speedMenu by remember { mutableStateOf(false) }
@@ -326,7 +341,7 @@ fun NowPlayingScreen(onClose: () -> Unit, onOpenWork: (Int) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TrackSheet(onDismiss: () -> Unit) {
+fun TrackSheet(onDismiss: () -> Unit) {
     val t = player.track
     val base = remember { baseDir(player.tracks) }
     var dir by remember { mutableStateOf(t?.dir?.takeIf { it.length >= base.length } ?: base) }
@@ -344,12 +359,18 @@ private fun TrackSheet(onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun Lyrics(positionMs: Long) {
-    val sub = player.subtitle ?: return
+fun rememberCues(): List<Cue> {
+    val sub = player.subtitle
     var cues by remember(sub) { mutableStateOf<List<Cue>>(emptyList()) }
     LaunchedEffect(sub) {
-        cues = runCatching { parseSubtitle(api.text(sub.first), sub.second) }.getOrDefault(emptyList())
+        if (sub != null) cues = runCatching { parseSubtitle(api.text(sub.first), sub.second) }.getOrDefault(emptyList())
     }
+    return cues
+}
+
+@Composable
+private fun Lyrics(positionMs: Long) {
+    val cues = rememberCues()
     if (cues.isEmpty()) return
     val cur = cues.indexOfLast { it.startMs <= positionMs }
     fun at(i: Int) = cues.getOrNull(i)?.text.orEmpty()

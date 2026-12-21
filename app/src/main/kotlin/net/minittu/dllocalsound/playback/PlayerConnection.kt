@@ -23,12 +23,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import net.minittu.dllocalsound.data.Api
 import net.minittu.dllocalsound.data.Track
+import net.minittu.dllocalsound.data.isVideo
 import net.minittu.dllocalsound.data.title
 import net.minittu.dllocalsound.data.Work
 
 class PlayerConnection(private val context: Context, private val api: Api) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var controller: MediaController? = null
+    var controller by mutableStateOf<MediaController?>(null); private set
 
     var work by mutableStateOf<Work?>(null); private set
     var tracks by mutableStateOf<List<Track>>(emptyList()); private set
@@ -83,7 +84,8 @@ class PlayerConnection(private val context: Context, private val api: Api) {
             val (list, prog) = runCatching { api.tracks(w.id) to api.progress(w.id) }.getOrNull() ?: return@launch
             if (list.isEmpty()) return@launch
             val target = path ?: prog.last?.path.takeIf { api.resumePlayback }
-            val i = list.indexOfFirst { it.path == target }.coerceAtLeast(0)
+            val i = list.indexOfFirst { it.path == target }.takeIf { it >= 0 }
+                ?: list.indexOfFirst { !it.isVideo }.coerceAtLeast(0)
             val saved = prog.tracks.firstOrNull { it.path == list[i].path }
             val resume = if (api.resumePlayback && saved != null && (saved.duration == null || saved.position < saved.duration - 3)) {
                 (saved.position * 1000).toLong()

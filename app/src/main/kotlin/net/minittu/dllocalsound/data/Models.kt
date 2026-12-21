@@ -32,6 +32,43 @@ data class Track(
     val subtitle: Subtitle? = null,
 )
 
+private val videoExts = setOf("mp4", "m4v", "mov", "mkv", "webm", "avi")
+
+private fun isVideoPath(path: String) = path.substringAfterLast('.', "").lowercase() in videoExts
+
+val Track.isVideo: Boolean get() = isVideoPath(path)
+
+@Serializable
+data class FileEntry(val path: String)
+
+@Serializable
+data class WorkFiles(val files: List<FileEntry> = emptyList())
+
+/** 動画ファイルと同名の字幕からトラックを作る */
+fun videoTracks(files: List<FileEntry>, urlOf: (String) -> String): List<Track> {
+    val paths = files.map { it.path }.toSet()
+    return paths.filter(::isVideoPath).map { p ->
+        val stem = p.substringBeforeLast('.')
+        val sub = listOf("lrc", "vtt", "srt", "txt").flatMap { listOf("$stem.$it", "$stem.${it.uppercase()}") }.firstOrNull { it in paths }
+        Track(
+            path = p, dir = p.substringBeforeLast('/', ""), name = p.substringAfterLast('/'), url = urlOf(p),
+            subtitle = sub?.let { Subtitle(it, urlOf(it)) },
+        )
+    }
+}
+
+private val chunk = Regex("\\d+|\\D")
+
+/** 数字の並びを数値として比較する */
+val naturalOrder = Comparator<String> { a, b ->
+    val x = chunk.findAll(a.lowercase()).map { it.value }.toList()
+    val y = chunk.findAll(b.lowercase()).map { it.value }.toList()
+    x.zip(y).firstNotNullOfOrNull { (m, n) ->
+        val c = if (m[0].isDigit() && n[0].isDigit()) m.toBigInteger().compareTo(n.toBigInteger()) else m.compareTo(n)
+        c.takeIf { it != 0 }
+    } ?: (x.size - y.size)
+}
+
 /** 拡張子を除いた表示名 */
 val Track.title: String get() = name.substringBeforeLast('.', name)
 

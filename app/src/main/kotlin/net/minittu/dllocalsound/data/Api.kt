@@ -1,6 +1,7 @@
 package net.minittu.dllocalsound.data
 
 import android.content.Context
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -223,7 +224,14 @@ class Api(context: Context) {
             creators = mapOf("voice_by" to count(all.flatMap { it.creators["voice_by"].orEmpty() })),
         )
     }
-    suspend fun tracks(id: Int): List<Track> = get("/api/works/$id/tracks")
+    /** 音声トラックに特典などの動画を加える */
+    suspend fun tracks(id: Int): List<Track> {
+        val audio = get<List<Track>>("/api/works/$id/tracks")
+        val videos = videoTracks(get<WorkFiles>("/api/works/$id").files) { p ->
+            "/library/w$id/" + p.split('/').joinToString("/") { Uri.encode(it) }
+        }
+        return (audio + videos).sortedWith(compareBy<Track, String>(naturalOrder) { it.dir }.thenBy(naturalOrder) { it.name })
+    }
     suspend fun progress(id: Int): WorkProgress = get("/api/works/$id/progress")
     suspend fun recent(limit: Int = 20): List<Progress> = get("/api/progress", mapOf("limit" to "$limit"))
 
